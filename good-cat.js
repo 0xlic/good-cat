@@ -132,7 +132,8 @@ function main(config) {
       url: "https://www.gstatic.com/generate_204",
       interval: 300,
       tolerance: 50,
-      lazy: true
+      lazy: true,
+      hidden: true
     };
   });
 
@@ -176,7 +177,8 @@ function main(config) {
         url: "https://www.gstatic.com/generate_204",
         interval: 300,
         tolerance: 50,
-        lazy: true
+        lazy: true,
+        hidden: true
       });
       proxyChoices.push(fallbackAutoGroupName);
     } else {
