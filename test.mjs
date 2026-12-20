@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const source = fs.readFileSync(new URL("./good-cat.js", import.meta.url), "utf8");
+
+function run(config) {
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  context.config = config;
+  return vm.runInContext("main(config)", context);
+}
+
+// 1. 标准订阅：国旗自动解析（含冷门国 FI）+ 无国旗文本兜底，>=2 建 url-test，单节点与未知进「其他」，AI 排除港澳。
+{
+  const config = {
+    proxies: [
+      { name: "剩余流量：120 GB" },
+      { name: "套餐到期：2026-12-31" },
+      { name: "官网：https://example.invalid" },
+      { name: "香港 01" },
+      { name: "香港 02" },
+      { name: "香港 03" },
+      { name: "🇫🇮 芬兰 01" },
+      { name: "🇫🇮 芬兰 02" },
+      { name: "日本 东京 01" },
+      { name: "日本 大阪 02" },
+      { name: "🇺🇸 洛杉矶 01" },
+      { name: "美国 圣何塞 02" },
+      { name: "🇸🇬 新加坡 01" },
+      { name: "神秘线路 01" }
+    ],
+    "proxy-providers": { sub: { type: "file", path: "nodes.yaml" } },
+    "rule-providers": { old: {} },
+    "sub-rules": { old: [] },
+    rules: ["old"]
+  };
+  const result = run(config);
+  assert.equal(result, config);
+
+  const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
+  assert.deepEqual(
+    groups.map((g) => g.name),
+    ["🤖 ChatGPT", "✨ Gemini", "🌐 Proxy", "HK", "FI", "JP", "US", "其他"]
+  );
+
+  const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
+  assert.deepEqual(byName["🤖 ChatGPT"], {
+    name: "🤖 ChatGPT",
+    type: "select",
+    proxies: ["FI", "JP", "US", "其他"]
+  });
+  assert.deepEqual(byName["✨ Gemini"], {
+    name: "✨ Gemini",
+    type: "select",
+    proxies: ["FI", "JP", "US", "其他"]
+  });
+  assert.deepEqual(byName["🌐 Proxy"], {
+    name: "🌐 Proxy",
+    type: "select",
+    proxies: ["HK", "FI", "JP", "US", "其他"]
+  });
+  assert.deepEqual(byName["HK"], {
+    name: "HK",
+    type: "url-test",
+    proxies: ["香港 01", "香港 02", "香港 03"],
+    url: "https://www.gstatic.com/generate_204",
+    interval: 300,
+    tolerance: 50,
+    lazy: true
+  });
+  assert.deepEqual(byName["FI"].proxies, ["🇫🇮 芬兰 01", "🇫🇮 芬兰 02"]);
+  assert.deepEqual(byName["JP"].proxies, ["日本 东京 01", "日本 大阪 02"]);
+  assert.deepEqual(byName["US"].proxies, ["🇺🇸 洛杉矶 01", "美国 圣何塞 02"]);
+  assert.deepEqual(byName["其他"], {
+    name: "其他",
+    type: "select",
+    proxies: ["神秘线路 01", "🇸🇬 新加坡 01"]
+  });
+
+  const rules = Array.from(result.rules);
+  assert.ok(rules.includes("GEOSITE,private,DIRECT"));
+  assert.ok(rules.includes("GEOIP,private,DIRECT,no-resolve"));
+  assert.ok(rules.includes("GEOSITE,google-gemini,✨ Gemini"));
+  assert.ok(rules.includes("DOMAIN-SUFFIX,gemini.google.com,✨ Gemini"));
+  assert.ok(rules.includes("DOMAIN-SUFFIX,antigravity.google,✨ Gemini"));
+  assert.ok(rules.includes("DOMAIN,generativelanguage.googleapis.com,✨ Gemini"));
+  assert.ok(rules.includes("GEOSITE,openai,🤖 ChatGPT"));
+  assert.ok(rules.includes("GEOSITE,microsoft,DIRECT"));
+  assert.ok(rules.includes("GEOSITE,apple,DIRECT"));
+  assert.ok(rules.includes("GEOSITE,cn,DIRECT"));
+  assert.ok(rules.includes("GEOIP,CN,DIRECT,no-resolve"));
+  assert.equal(rules[rules.length - 1], "MATCH,🌐 Proxy");
+
+  assert.equal(result["rule-providers"], undefined);
+  assert.equal(result["sub-rules"], undefined);
+  assert.equal(result.mode, "rule");
+}
+
+// 2. 没有单节点或未知节点时，不创建「其他」分组。
+{
+  const result = run({
+    proxies: [
+      { name: "🇯🇵 1" },
+      { name: "🇯🇵 2" },
+      { name: "🇺🇸 1" },
+      { name: "🇺🇸 2" }
+    ]
+  });
+  const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
+  assert.deepEqual(
+    groups.map((g) => g.name),
+    ["🤖 ChatGPT", "✨ Gemini", "🌐 Proxy", "JP", "US"]
+  );
+}
+
+// 3. 仅有港澳节点时，AI 分组回退为全部国家分组，不产生空 proxies。
+{
+  const result = run({
+    proxies: [{ name: "🇭🇰 1" }, { name: "🇭🇰 2" }]
+  });
+  const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
+  const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
+  assert.deepEqual(byName["🤖 ChatGPT"].proxies, ["HK"]);
+  assert.deepEqual(byName["✨ Gemini"].proxies, ["HK"]);
+}
+
+// 4. 仅使用 proxy-providers（无内联 proxies）时，提供自动测速兜底分组。
+{
+  const result = run({
+    proxies: [],
+    "proxy-providers": { sub: { type: "http", url: "https://example.invalid" } }
+  });
+  const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
+  const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
+  assert.deepEqual(byName["🌐 Proxy"].proxies, ["自动测速"]);
+  assert.equal(byName["自动测速"].type, "url-test");
+  assert.equal(byName["自动测速"]["include-all"], true);
+}
+
+// 5. 非法配置抛出错误。
+assert.throws(() => run(null), /good-cat:/);
+assert.throws(() => run([]), /good-cat:/);
+
+console.log("All good-cat.js tests passed.");
