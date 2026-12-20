@@ -91,6 +91,11 @@ function run(config) {
   assert.ok(rules.includes("DOMAIN-SUFFIX,antigravity.google,✨ Gemini"));
   assert.ok(rules.includes("DOMAIN,generativelanguage.googleapis.com,✨ Gemini"));
   assert.ok(rules.includes("GEOSITE,openai,🤖 ChatGPT"));
+  assert.ok(rules.includes("GEOSITE,github,🌐 Proxy"));
+  assert.ok(
+    rules.indexOf("GEOSITE,github,🌐 Proxy") < rules.indexOf("GEOSITE,microsoft,DIRECT"),
+    "github rule must precede microsoft direct rule"
+  );
   assert.ok(rules.includes("GEOSITE,microsoft,DIRECT"));
   assert.ok(rules.includes("GEOSITE,apple,DIRECT"));
   assert.ok(rules.includes("GEOSITE,cn,DIRECT"));

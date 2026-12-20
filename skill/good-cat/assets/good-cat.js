@@ -222,6 +222,10 @@ function main(config) {
     `DOMAIN,daily-cloudcode-pa.googleapis.com,${geminiGroupName}`,
     `DOMAIN,generativelanguage.googleapis.com,${geminiGroupName}`
   ];
+  // GitHub 同时属于 microsoft 分类，必须先匹配代理，避免被微软直连规则截走。
+  const githubRules = [
+    `GEOSITE,github,${proxyGroupName}`
+  ];
   const directRules = [
     "GEOSITE,microsoft,DIRECT",
     "GEOSITE,apple,DIRECT"
@@ -235,6 +239,7 @@ function main(config) {
     privateRules,
     geminiRules,
     chatgptRules,
+    githubRules,
     directRules,
     chinaRules,
     [`MATCH,${proxyGroupName}`]

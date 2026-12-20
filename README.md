@@ -44,8 +44,9 @@ Agent 会通过项目本地 Skill 和精简版 Rust CLI 定位 FlClash、在确�
 1. **私有地址直连**：`GEOSITE,private`、`GEOIP,private`
 2. **Gemini / Antigravity**：`GEOSITE,google-gemini`、Gemini 网页与 API 域名、Antigravity 官网、Google 登录与模型 API → `✨ Gemini`
 3. **ChatGPT**：`GEOSITE,openai` → `🤖 ChatGPT`
-4. **常用直连**：微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）、中国大陆（`GEOSITE,cn`、`GEOIP,CN`）→ `DIRECT`
-5. **其余流量兜底**：`MATCH` → `🌐 Proxy`
+4. **GitHub**：`GEOSITE,github` → `🌐 Proxy`（优先于微软直连，避免被 `GEOSITE,microsoft` 截走）
+5. **常用直连**：微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）、中国大陆（`GEOSITE,cn`、`GEOIP,CN`）→ `DIRECT`
+6. **其余流量兜底**：`MATCH` → `🌐 Proxy`
 
 ## 本地验证
 
