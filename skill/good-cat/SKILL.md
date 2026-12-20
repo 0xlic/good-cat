@@ -27,11 +27,11 @@ metadata:
    - 节点总数 **≥ 2 个** 的国家/地区，自动创建以两位国家码命名的测速分组（如 `JP`、`US`、`SG`、`TW`、`HK`、`FI`），按节点数降序排列，默认设置 `hidden: true` 隐藏在后台，由 FlClash 自动测速择优。
    - 节点总数 **= 1 个** 的国家/地区及未识别地区的有效节点，统一归入 **`其他`**（`select` 分组，保持可见以便手动挑选具体节点）；无此类节点时不创建。
 2. **三个顶层选择分组（`select`）**：
-   - `🤖 ChatGPT`：只选择国家测速分组及 `其他`（默认排除 `HK`、`MO`；若仅剩港澳则自动回退）。
-   - `✨ Gemini`：同时覆盖 Gemini（`GEOSITE,google-gemini` 及相关域名）与 Antigravity（官网、Google 登录与模型 API），只选择国家测速分组及 `其他`（默认排除 `HK`、`MO`）。
-   - `🌐 Proxy`：兜底分组，可选全部国家分组（含 `HK`、`MO`）及 `其他`，防止规则覆盖不全。
+   - `🤖 ChatGPT`：可选全部国家测速分组及 `其他`。
+   - `✨ Gemini`：同时覆盖 Gemini（`GEOSITE,google-gemini` 及相关域名）与 Antigravity（官网、Google 登录与模型 API），可选全部国家测速分组及 `其他`。
+   - `🌐 Proxy`：兜底分组，可选全部国家测速分组及 `其他`，防止规则覆盖不全。
 3. **直连与兜底规则**：
-   - 私有地址（`GEOSITE,private` / `GEOIP,private`）、微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）和中国大陆（`GEOSITE,cn` / `GEOIP,CN`）直连。
+   - 私有地址（`GEOSITE,private` / `GEOIP,private`）、GitHub（`GEOSITE,github` → `🌐 Proxy`，优先于微软直连）、微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）和中国大陆（`GEOSITE,cn` / `GEOIP,CN`）直连。
    - 其余流量统一 `MATCH,🌐 Proxy`。
 
 ## 首次运行：识别平台并从 Release 安装 CLI

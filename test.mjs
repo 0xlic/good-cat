@@ -11,7 +11,7 @@ function run(config) {
   return vm.runInContext("main(config)", context);
 }
 
-// 1. 标准订阅：国旗自动解析（含冷门国 FI）+ 无国旗文本兜底，>=2 建 url-test，单节点与未知进「其他」，AI 排除港澳。
+// 1. 标准订阅：国旗自动解析（含冷门国 FI）+ 无国旗文本兜底，>=2 建 url-test，单节点与未知进「其他」，三组均可选全部国家。
 {
   const config = {
     proxies: [
@@ -48,12 +48,12 @@ function run(config) {
   assert.deepEqual(byName["🤖 ChatGPT"], {
     name: "🤖 ChatGPT",
     type: "select",
-    proxies: ["FI", "JP", "US", "其他"]
+    proxies: ["HK", "FI", "JP", "US", "其他"]
   });
   assert.deepEqual(byName["✨ Gemini"], {
     name: "✨ Gemini",
     type: "select",
-    proxies: ["FI", "JP", "US", "其他"]
+    proxies: ["HK", "FI", "JP", "US", "其他"]
   });
   assert.deepEqual(byName["🌐 Proxy"], {
     name: "🌐 Proxy",

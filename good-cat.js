@@ -13,12 +13,6 @@ const INFO_NODE_PATTERN = new RegExp(
   "i"
 );
 
-// ChatGPT 和 Gemini 默认排除的地区代码；Proxy 兜底分组不受此限制。
-const AI_EXCLUDED_CODES = {
-  HK: true,
-  MO: true
-};
-
 // 无国旗节点的高频地区兜底表；带国旗的节点会自动解析，无需写在这里。
 const FALLBACK_PATTERNS = [
   ["HK", /香港|\b(?:HK|HKG|Hong\s*Kong)\b/i],
@@ -140,13 +134,6 @@ function main(config) {
   const allCountryGroupNames = countryBuckets.map(function (b) {
     return b.code;
   });
-  const aiCountryGroupNames = countryBuckets
-    .filter(function (b) {
-      return !AI_EXCLUDED_CODES[b.code];
-    })
-    .map(function (b) {
-      return b.code;
-    });
 
   const extraGroups = [];
   const hasOther = otherNodes.length > 0;
@@ -158,8 +145,7 @@ function main(config) {
     });
   }
 
-  const proxyChoices = allCountryGroupNames.concat(hasOther ? [otherGroupName] : []);
-  let aiChoices = aiCountryGroupNames.concat(hasOther ? [otherGroupName] : []);
+  const groupChoices = allCountryGroupNames.concat(hasOther ? [otherGroupName] : []);
 
   // 如果订阅使用 proxy-providers 导致 config.proxies 为空，提供一个自动测速兜底分组。
   const hasProviders =
@@ -168,7 +154,7 @@ function main(config) {
     !Array.isArray(config["proxy-providers"]) &&
     Object.keys(config["proxy-providers"]).length > 0;
 
-  if (proxyChoices.length === 0) {
+  if (groupChoices.length === 0) {
     if (hasProviders) {
       extraGroups.push({
         name: fallbackAutoGroupName,
@@ -180,19 +166,16 @@ function main(config) {
         lazy: true,
         hidden: true
       });
-      proxyChoices.push(fallbackAutoGroupName);
+      groupChoices.push(fallbackAutoGroupName);
     } else {
-      proxyChoices.push("DIRECT");
+      groupChoices.push("DIRECT");
     }
-  }
-  if (aiChoices.length === 0) {
-    aiChoices = proxyChoices.slice();
   }
 
   config["proxy-groups"] = [
-    { name: chatgptGroupName, type: "select", proxies: aiChoices.slice() },
-    { name: geminiGroupName, type: "select", proxies: aiChoices.slice() },
-    { name: proxyGroupName, type: "select", proxies: proxyChoices.slice() }
+    { name: chatgptGroupName, type: "select", proxies: groupChoices.slice() },
+    { name: geminiGroupName, type: "select", proxies: groupChoices.slice() },
+    { name: proxyGroupName, type: "select", proxies: groupChoices.slice() }
   ].concat(countryGroups, extraGroups);
 
   const privateRules = [
