@@ -1,6 +1,6 @@
 ---
 name: good-cat
-description: 调用精简版 Rust CLI 安全安装与更新 FlClash 覆写脚本：按国家动态生成隐藏的测速分组（url-test），顶层保留 ChatGPT、Gemini、Proxy 和「其他」四个可见选择组，并支持保留或合并用户的自定义分流规则。
+description: 调用精简版 Rust CLI 安全安装与更新 FlClash 覆写脚本：按国家动态生成隐藏的测速分组（url-test），顶层保留 OpenAI、Google、Proxy 和「其他」四个可见选择组，并支持保留或合并用户的自定义分流规则。
 compatibility: macOS arm64/amd64 或 Windows x64；用户只需提供仓库链接，由 Agent 安装并运行，无需 Python、Node.js、Rust 或独立 Mihomo 核心。
 metadata:
   repository: https://github.com/0xlic/good-cat
@@ -27,8 +27,8 @@ metadata:
    - 节点总数 **≥ 2 个** 的国家/地区，自动创建以两位国家码命名的测速分组（如 `JP`、`US`、`SG`、`TW`、`HK`、`FI`），按节点数降序排列，默认设置 `hidden: true` 隐藏在后台，由 FlClash 自动测速择优。
    - 节点总数 **= 1 个** 的国家/地区及未识别地区的有效节点，统一归入 **`其他`**（`select` 分组，保持可见以便手动挑选具体节点）；无此类节点时不创建。
 2. **三个顶层选择分组（`select`）**：
-   - `🤖 ChatGPT`：可选全部国家测速分组及 `其他`。
-   - `✨ Gemini`：同时覆盖 Gemini（`GEOSITE,google-gemini` 及相关域名）与 Antigravity（官网、Google 登录与模型 API），可选全部国家测速分组及 `其他`。
+   - `🤖 OpenAI`：可选全部国家测速分组及 `其他`。
+   - `✨ Google`：覆盖 Gemini、Antigravity 和 Google Play 等 Google 服务，可选全部国家测速分组及 `其他`。
    - `🌐 Proxy`：兜底分组，可选全部国家测速分组及 `其他`，防止规则覆盖不全。
 3. **直连与兜底规则**：
    - 私有地址（`GEOSITE,private` / `GEOIP,private`）、GitHub（`GEOSITE,github` → `🌐 Proxy`，优先于微软直连）、微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）和中国大陆（`GEOSITE,cn` / `GEOIP,CN`）直连。
@@ -103,7 +103,7 @@ powershell.exe -NoProfile -File ".agents\skills\good-cat\scripts\install.ps1" -R
 
 向用户说明：
 - 新建脚本名称、目标订阅、FlClash 路径；
-- 分组结构：按国家动态生成隐藏的 `url-test` 测速组（≥2 节点，两位国家码，默认 `hidden: true`）、单节点进可见的 `其他`（`select`），顶层 `🤖 ChatGPT`、`✨ Gemini`、`🌐 Proxy` 为 `select` 选国家分组；以及已合并的自定义规则（如有）；
+- 分组结构：按国家动态生成隐藏的 `url-test` 测速组（≥2 节点，两位国家码，默认 `hidden: true`）、单节点进可见的 `其他`（`select`），顶层 `🤖 OpenAI`、`✨ Google`、`🌐 Proxy` 为 `select` 选国家分组；以及已合并的自定义规则（如有）；
 - 应用时会短暂退出并重启 FlClash，可能造成数秒断网。
 
 请用户回复“继续”后应用：

@@ -51,8 +51,8 @@ fn override_script_passes_node_behavior_tests() {
 #[test]
 fn skill_reflects_dynamic_country_grouping_without_speedtest() {
     let text = fs::read_to_string(root().join("skill/good-cat/SKILL.md")).unwrap();
-    assert!(text.contains("ChatGPT"));
-    assert!(text.contains("Gemini"));
+    assert!(text.contains("🤖 OpenAI"));
+    assert!(text.contains("✨ Google"));
     assert!(text.contains("Proxy"));
     assert!(text.contains("hidden: true"));
     assert!(!text.contains("speedtest"));

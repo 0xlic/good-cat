@@ -3,7 +3,7 @@
 // - 优先解析节点名中的国旗 Emoji，自动覆盖全球 200+ 国家/地区；无国旗时使用高频地区兜底
 // - 节点总数 >= 2 的国家自动创建独立测速分组（url-test）
 // - 节点总数 = 1 的国家及未识别地区节点归入「其他」（select）
-// - ChatGPT、Gemini、Proxy 均为 select 分组，直接选择国家分组（或「其他」）
+// - OpenAI、Google、Proxy 均为 select 分组，直接选择国家分组（或「其他」）
 
 const MIN_COUNTRY_GROUP_NODES = 2;
 
@@ -64,8 +64,8 @@ function main(config) {
     throw new Error("good-cat: 配置必须是对象");
   }
 
-  const chatgptGroupName = "🤖 ChatGPT";
-  const geminiGroupName = "✨ Gemini";
+  const openAIGroupName = "🤖 OpenAI";
+  const googleGroupName = "✨ Google";
   const proxyGroupName = "🌐 Proxy";
   const otherGroupName = "其他";
   const fallbackAutoGroupName = "自动测速";
@@ -173,8 +173,8 @@ function main(config) {
   }
 
   config["proxy-groups"] = [
-    { name: chatgptGroupName, type: "select", proxies: groupChoices.slice() },
-    { name: geminiGroupName, type: "select", proxies: groupChoices.slice() },
+    { name: openAIGroupName, type: "select", proxies: groupChoices.slice() },
+    { name: googleGroupName, type: "select", proxies: groupChoices.slice() },
     { name: proxyGroupName, type: "select", proxies: groupChoices.slice() }
   ].concat(countryGroups, extraGroups);
 
@@ -182,28 +182,11 @@ function main(config) {
     "GEOSITE,private,DIRECT",
     "GEOIP,private,DIRECT,no-resolve"
   ];
-  const chatgptRules = [
-    `GEOSITE,openai,${chatgptGroupName}`
+  const openAIRules = [
+    `GEOSITE,openai,${openAIGroupName}`
   ];
-  // Gemini 与 Antigravity 官网、账号认证和模型后端共用同一分组；不接管整个 Google 域名集。
-  const geminiRules = [
-    `GEOSITE,google-gemini,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,gemini.google.com,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,aistudio.google.com,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,makersuite.google.com,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,deepmind.com,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,deepmind.google,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,bard.google.com,${geminiGroupName}`,
-    `DOMAIN,proactivebackend-pa.googleapis.com,${geminiGroupName}`,
-    `DOMAIN,alkalimakersuite-pa.googleapis.com,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,antigravity.google,${geminiGroupName}`,
-    `DOMAIN-SUFFIX,antigravity.google.com,${geminiGroupName}`,
-    `DOMAIN,accounts.google.com,${geminiGroupName}`,
-    `DOMAIN,auth.cloud.google,${geminiGroupName}`,
-    `DOMAIN,oauth2.googleapis.com,${geminiGroupName}`,
-    `DOMAIN,cloudcode-pa.googleapis.com,${geminiGroupName}`,
-    `DOMAIN,daily-cloudcode-pa.googleapis.com,${geminiGroupName}`,
-    `DOMAIN,generativelanguage.googleapis.com,${geminiGroupName}`
+  const googleRules = [
+    `GEOSITE,google,${googleGroupName}`
   ];
   // GitHub 同时属于 microsoft 分类，必须先匹配代理，避免被微软直连规则截走。
   const githubRules = [
@@ -220,8 +203,8 @@ function main(config) {
 
   config.rules = [].concat(
     privateRules,
-    geminiRules,
-    chatgptRules,
+    googleRules,
+    openAIRules,
     githubRules,
     directRules,
     chinaRules,

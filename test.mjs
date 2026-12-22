@@ -41,17 +41,17 @@ function run(config) {
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   assert.deepEqual(
     groups.map((g) => g.name),
-    ["🤖 ChatGPT", "✨ Gemini", "🌐 Proxy", "HK", "FI", "JP", "US", "其他"]
+    ["🤖 OpenAI", "✨ Google", "🌐 Proxy", "HK", "FI", "JP", "US", "其他"]
   );
 
   const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
-  assert.deepEqual(byName["🤖 ChatGPT"], {
-    name: "🤖 ChatGPT",
+  assert.deepEqual(byName["🤖 OpenAI"], {
+    name: "🤖 OpenAI",
     type: "select",
     proxies: ["HK", "FI", "JP", "US", "其他"]
   });
-  assert.deepEqual(byName["✨ Gemini"], {
-    name: "✨ Gemini",
+  assert.deepEqual(byName["✨ Google"], {
+    name: "✨ Google",
     type: "select",
     proxies: ["HK", "FI", "JP", "US", "其他"]
   });
@@ -86,11 +86,12 @@ function run(config) {
   const rules = Array.from(result.rules);
   assert.ok(rules.includes("GEOSITE,private,DIRECT"));
   assert.ok(rules.includes("GEOIP,private,DIRECT,no-resolve"));
-  assert.ok(rules.includes("GEOSITE,google-gemini,✨ Gemini"));
-  assert.ok(rules.includes("DOMAIN-SUFFIX,gemini.google.com,✨ Gemini"));
-  assert.ok(rules.includes("DOMAIN-SUFFIX,antigravity.google,✨ Gemini"));
-  assert.ok(rules.includes("DOMAIN,generativelanguage.googleapis.com,✨ Gemini"));
-  assert.ok(rules.includes("GEOSITE,openai,🤖 ChatGPT"));
+  assert.deepEqual(
+    rules.filter(rule => rule.endsWith(",✨ Google")),
+    ["GEOSITE,google,✨ Google"]
+  );
+  assert.ok(rules.indexOf("GEOSITE,google,✨ Google") < rules.indexOf("GEOSITE,cn,DIRECT"));
+  assert.ok(rules.includes("GEOSITE,openai,🤖 OpenAI"));
   assert.ok(rules.includes("GEOSITE,github,🌐 Proxy"));
   assert.ok(
     rules.indexOf("GEOSITE,github,🌐 Proxy") < rules.indexOf("GEOSITE,microsoft,DIRECT"),
@@ -120,7 +121,7 @@ function run(config) {
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   assert.deepEqual(
     groups.map((g) => g.name),
-    ["🤖 ChatGPT", "✨ Gemini", "🌐 Proxy", "JP", "US"]
+    ["🤖 OpenAI", "✨ Google", "🌐 Proxy", "JP", "US"]
   );
 }
 
@@ -131,8 +132,8 @@ function run(config) {
   });
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
-  assert.deepEqual(byName["🤖 ChatGPT"].proxies, ["HK"]);
-  assert.deepEqual(byName["✨ Gemini"].proxies, ["HK"]);
+  assert.deepEqual(byName["🤖 OpenAI"].proxies, ["HK"]);
+  assert.deepEqual(byName["✨ Google"].proxies, ["HK"]);
 }
 
 // 4. 仅使用 proxy-providers（无内联 proxies）时，提供自动测速兜底分组。
