@@ -41,10 +41,16 @@ function run(config) {
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   assert.deepEqual(
     groups.map((g) => g.name),
-    ["🤖 OpenAI", "✨ Google", "🌐 Proxy", "HK", "FI", "JP", "US", "其他"]
+    ["GLOBAL", "🤖 OpenAI", "✨ Google", "🌐 Proxy", "HK", "FI", "JP", "US", "其他"]
   );
 
   const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
+  assert.deepEqual(byName.GLOBAL, {
+    name: "GLOBAL",
+    type: "select",
+    proxies: ["🌐 Proxy", "🤖 OpenAI", "✨ Google", "其他", "DIRECT"],
+    hidden: true
+  });
   assert.deepEqual(byName["🤖 OpenAI"], {
     name: "🤖 OpenAI",
     type: "select",
@@ -121,7 +127,7 @@ function run(config) {
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   assert.deepEqual(
     groups.map((g) => g.name),
-    ["🤖 OpenAI", "✨ Google", "🌐 Proxy", "JP", "US"]
+    ["GLOBAL", "🤖 OpenAI", "✨ Google", "🌐 Proxy", "JP", "US"]
   );
 }
 
@@ -144,6 +150,7 @@ function run(config) {
   });
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
+  assert.deepEqual(byName.GLOBAL.proxies, ["🌐 Proxy", "🤖 OpenAI", "✨ Google", "DIRECT"]);
   assert.deepEqual(byName["🌐 Proxy"].proxies, ["自动测速"]);
   assert.equal(byName["自动测速"].type, "url-test");
   assert.equal(byName["自动测速"]["include-all"], true);

@@ -26,10 +26,11 @@ metadata:
    - 优先解析节点名中的国旗 Emoji，自动覆盖全球 200+ 国家/地区；无国旗节点使用常见地区兜底。
    - 节点总数 **≥ 2 个** 的国家/地区，自动创建以两位国家码命名的测速分组（如 `JP`、`US`、`SG`、`TW`、`HK`、`FI`），按节点数降序排列，默认设置 `hidden: true` 隐藏在后台，由 FlClash 自动测速择优。
    - 节点总数 **= 1 个** 的国家/地区及未识别地区的有效节点，统一归入 **`其他`**（`select` 分组，保持可见以便手动挑选具体节点）；无此类节点时不创建。
-2. **三个顶层选择分组（`select`）**：
+2. **规则模式的三个顶层选择分组（`select`）**：
    - `🤖 OpenAI`：可选全部国家测速分组及 `其他`。
    - `✨ Google`：覆盖 Gemini、Antigravity 和 Google Play 等 Google 服务，可选全部国家测速分组及 `其他`。
    - `🌐 Proxy`：兜底分组，可选全部国家测速分组及 `其他`，防止规则覆盖不全。
+   - 全局模式下，`GLOBAL` 默认跟随 `🌐 Proxy`，也可选择 `🤖 OpenAI`、`✨ Google`、`其他`（如有）或 `DIRECT`。FlClash 在全局模式下仍显示隐藏分组的标签，但测速组和原始节点不会直接列在 `GLOBAL` 中。
 3. **直连与兜底规则**：
    - 私有地址（`GEOSITE,private` / `GEOIP,private`）、GitHub（`GEOSITE,github` → `🌐 Proxy`，优先于微软直连）、微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）和中国大陆（`GEOSITE,cn` / `GEOIP,CN`）直连。
    - 其余流量统一 `MATCH,🌐 Proxy`。
