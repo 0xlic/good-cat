@@ -48,7 +48,7 @@ function run(config) {
   assert.deepEqual(byName.GLOBAL, {
     name: "GLOBAL",
     type: "select",
-    proxies: ["🌐 Proxy", "🤖 OpenAI", "✨ Google", "其他", "DIRECT"],
+    proxies: ["HK", "FI", "JP", "US", "其他"],
     hidden: true
   });
   assert.deepEqual(byName["🤖 OpenAI"], {
@@ -129,6 +129,7 @@ function run(config) {
     groups.map((g) => g.name),
     ["GLOBAL", "🤖 OpenAI", "✨ Google", "🌐 Proxy", "JP", "US"]
   );
+  assert.deepEqual(groups[0].proxies, ["JP", "US"]);
 }
 
 // 3. 仅有港澳节点时，AI 分组回退为全部国家分组，不产生空 proxies。
@@ -150,7 +151,7 @@ function run(config) {
   });
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
-  assert.deepEqual(byName.GLOBAL.proxies, ["🌐 Proxy", "🤖 OpenAI", "✨ Google", "DIRECT"]);
+  assert.deepEqual(byName.GLOBAL.proxies, ["自动测速"]);
   assert.deepEqual(byName["🌐 Proxy"].proxies, ["自动测速"]);
   assert.equal(byName["自动测速"].type, "url-test");
   assert.equal(byName["自动测速"]["include-all"], true);

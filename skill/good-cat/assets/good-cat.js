@@ -172,13 +172,9 @@ function main(config) {
     }
   }
 
-  // 显式限制 GLOBAL 候选项，避免内核自动混入原始节点和隐藏测速组。
-  const globalChoices = [proxyGroupName, openAIGroupName, googleGroupName];
-  if (hasOther) globalChoices.push(otherGroupName);
-  globalChoices.push("DIRECT");
-
+  // GLOBAL 直接选择国家测速组和「其他」，避免内核自动混入原始节点和固定策略组。
   config["proxy-groups"] = [
-    { name: "GLOBAL", type: "select", proxies: globalChoices, hidden: true },
+    { name: "GLOBAL", type: "select", proxies: groupChoices.slice(), hidden: true },
     { name: openAIGroupName, type: "select", proxies: groupChoices.slice() },
     { name: googleGroupName, type: "select", proxies: groupChoices.slice() },
     { name: proxyGroupName, type: "select", proxies: groupChoices.slice() }

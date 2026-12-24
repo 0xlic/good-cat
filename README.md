@@ -38,7 +38,7 @@ Agent 会通过项目本地 Skill 和精简版 Rust CLI 定位 FlClash、在确�
   - **`🤖 OpenAI`**：可选全部国家测速分组及 `其他`。
   - **`✨ Google`**：覆盖 Gemini、Antigravity 和 Google Play 等 Google 服务，可选全部国家测速分组及 `其他`。
   - **`🌐 Proxy`**：兜底分组，可选全部国家测速分组及 `其他`，防止规则覆盖不全。
-  - 全局模式下，`GLOBAL` 默认跟随 `🌐 Proxy`，也可选择 `🤖 OpenAI`、`✨ Google`、`其他`（如有）或 `DIRECT`。FlClash 在全局模式下仍显示隐藏分组的标签，但测速组和原始节点不会直接列在 `GLOBAL` 中。
+  - 全局模式下，`GLOBAL` 直接列出所有国家/地区测速组，末尾列出 `其他`（如有）。原始节点和三个固定策略组不在候选列表中。
 
 ## 分流规则
 
