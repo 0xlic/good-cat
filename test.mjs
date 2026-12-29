@@ -73,12 +73,12 @@ function run(config) {
     url: "https://www.gstatic.com/generate_204",
     interval: 300,
     tolerance: 50,
-    lazy: true,
-    hidden: true
+    lazy: true
   });
-  assert.equal(byName["FI"].hidden, true);
-  assert.equal(byName["JP"].hidden, true);
-  assert.equal(byName["US"].hidden, true);
+  assert.equal(byName["HK"].hidden, undefined);
+  assert.equal(byName["FI"].hidden, undefined);
+  assert.equal(byName["JP"].hidden, undefined);
+  assert.equal(byName["US"].hidden, undefined);
   assert.equal(byName["其他"].hidden, undefined);
   assert.deepEqual(byName["FI"].proxies, ["🇫🇮 芬兰 01", "🇫🇮 芬兰 02"]);
   assert.deepEqual(byName["JP"].proxies, ["日本 东京 01", "日本 大阪 02"]);
@@ -155,7 +155,7 @@ function run(config) {
   assert.deepEqual(byName["🌐 Proxy"].proxies, ["自动测速"]);
   assert.equal(byName["自动测速"].type, "url-test");
   assert.equal(byName["自动测速"]["include-all"], true);
-  assert.equal(byName["自动测速"].hidden, true);
+  assert.equal(byName["自动测速"].hidden, undefined);
 }
 
 // 5. 非法配置抛出错误。
