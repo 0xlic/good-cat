@@ -158,7 +158,24 @@ function run(config) {
   assert.equal(byName["自动测速"].hidden, undefined);
 }
 
-// 5. 非法配置抛出错误。
+// 5. 移除 FlClash 0.96+ 会触发兼容性警告的 tun.inet4-address / tun.inet6-address，保留其他 tun 配置。
+{
+  const result = run({
+    proxies: [{ name: "🇯🇵 1" }, { name: "🇯🇵 2" }],
+    tun: {
+      enable: true,
+      stack: "mixed",
+      "inet4-address": ["198.18.0.1/30"],
+      "inet6-address": ["fdfe:dcba:9876::1/126"]
+    }
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.tun)), {
+    enable: true,
+    stack: "mixed"
+  });
+}
+
+// 6. 非法配置抛出错误。
 assert.throws(() => run(null), /good-cat:/);
 assert.throws(() => run([]), /good-cat:/);
 

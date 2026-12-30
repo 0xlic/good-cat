@@ -212,6 +212,11 @@ function main(config) {
   );
   delete config["rule-providers"];
   delete config["sub-rules"];
+  // 移除 FlClash 0.96+ 已忽略并触发警告的 TUN 地址字段，使用内核默认值。
+  if (config.tun && typeof config.tun === "object" && !Array.isArray(config.tun)) {
+    delete config.tun["inet4-address"];
+    delete config.tun["inet6-address"];
+  }
   config.mode = "rule";
   return config;
 }
