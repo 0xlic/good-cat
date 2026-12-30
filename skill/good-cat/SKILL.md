@@ -12,14 +12,14 @@ metadata:
 
 - **禁止全局安装。** Skill 必须放在当前 Agent 目录内的项目本地技能目录，例如 `.agents/skills/good-cat`；不得写入 `~/.agents/skills`、全局 npm 目录或其他用户级位置。CLI、缓存、工作区、临时文件、备份和状态全部放在当前 Agent 目录的 `.good-cat/` 下。
 - Skill 不包含平台二进制。按下文从用户指定的 GitHub 来源仓库安装 CLI；不向 Skill 目录写二进制，不自动安装编译环境，不回退到 Python。
-- 新安装以当前 Skill 的 `assets/good-cat.js` 为基础，复制到本次工作区的 `good-cat.generated.js`；若用户提出自定义规则、额外直连/代理域名、自定义分组或地区别名，只修改该工作区副本，不得修改 Skill 原模板。已有受管脚本更新必须先导出当前脚本，由 Agent 按用户请求做最小范围修改，完整保留用户既有的自定义内容。
+- 新安装以来源仓库根目录的 `good-cat.js`（若在仓库内工作则读取 `./good-cat.js`，否则从 `https://raw.githubusercontent.com/<OWNER>/<REPO>/main/good-cat.js` 拉取）为模板写入本次工作区的 `good-cat.generated.js`；若用户提出自定义规则、额外直连/代理域名、自定义分组或地区别名，只修改该工作区副本，不得修改仓库原脚本。已有受管脚本更新必须先导出当前脚本，由 Agent 按用户请求做最小范围修改，完整保留用户既有的自定义内容。
 - 所有命令都在 `<AGENT_DIR>` 执行。`<CLI>` 使用安装器返回的 `executable_relative`（或 `executable`），位于 `./.good-cat/bin/`；不要加入全局 PATH。`<WORKSPACE>` 使用 `workspace create` 返回的相对 `workspace` 路径。
 - 命令输出为 JSON，诊断/断网提示写 stderr；检查退出码和 `status`，不能把计划当作已执行。不要解析人类格式的终端表格。
 - 本方案采用运行时动态分组，**无需开启 FlClash External Controller，也不需要预先测速评价**。订阅更新节点后，脚本在运行时自动重新按国家分组。
 
 ## 分组与规则说明
 
-`assets/good-cat.js` 在 FlClash 加载订阅时动态执行 `main(config)`：
+仓库根目录的 `good-cat.js` 在 FlClash 加载订阅时动态执行 `main(config)`：
 
 1. **按国家动态建测速分组（`url-test`）**：
    - 自动过滤“剩余流量、到期时间、官网、公告”等订阅信息占位节点。
@@ -37,7 +37,7 @@ metadata:
 
 ## 首次运行：识别平台并从 Release 安装 CLI
 
-1. 用户只需提供仓库链接，安装由 Agent 完成，不要求用户执行安装命令。正式来源是 `https://github.com/0xlic/good-cat`，默认使用 `0xlic/good-cat`。读取该来源的 `skill/good-cat/SKILL.md`，把同一版本的 `assets/`、`scripts/` 和说明安装到当前项目本地的 `.agents/skills/good-cat`；若 Agent 直接从仓库工作，也可使用仓库内的 `skill/good-cat`。不得全局安装。再运行项目本地安装脚本下载 CLI。若用户明确指定 fork 或其他可信安装来源，则使用对应 `OWNER/REPO`，不要猜测同名第三方项目。
+1. 用户只需提供仓库链接，安装由 Agent 完成，不要求用户执行安装命令。正式来源是 `https://github.com/0xlic/good-cat`，默认使用 `0xlic/good-cat`。读取该来源的 `skill/good-cat/SKILL.md`，把同一版本的 `scripts/` 和说明安装到当前项目本地的 `.agents/skills/good-cat`；若 Agent 直接从仓库工作，也可使用仓库内的 `skill/good-cat`。不得全局安装。再运行项目本地安装脚本下载 CLI。若用户明确指定 fork 或其他可信安装来源，则使用对应 `OWNER/REPO`，不要猜测同名第三方项目。
 2. 确认本机系统、原生架构。macOS 运行下方 Bash 安装器；Windows 运行 PowerShell 安装器。只支持 macOS arm64/amd64、Windows x64，不静默选择其他架构模拟运行。
 
 macOS（从 `<AGENT_DIR>` 运行）：
@@ -87,14 +87,14 @@ powershell.exe -NoProfile -File ".agents\skills\good-cat\scripts\install.ps1" -R
 
 根据 `inspect --json` 返回的 `current_script.managed` 判断：
 
-- `false` 或没有受管脚本：按首次安装处理。将 Skill 的 `assets/good-cat.js` 复制到 `<WORKSPACE>/good-cat.generated.js`。若用户明确提供了自己原有的自定义规则/分流需求，先合并到工作区副本中并向用户展示变更摘要；原用户的非受管脚本会被完整保留不被覆盖，新建独立的 `good-cat-<订阅简称>` 脚本。预览后请用户回复“继续”再应用。
+- `false` 或没有受管脚本：按首次安装处理。将来源仓库根目录的 `good-cat.js`（仓库内直接复制 `./good-cat.js`，独立目录则从 `https://raw.githubusercontent.com/<OWNER>/<REPO>/main/good-cat.js` 拉取）写入 `<WORKSPACE>/good-cat.generated.js`。若用户明确提供了自己原有的自定义规则/分流需求，先合并到工作区副本中并向用户展示变更摘要；原用户的非受管脚本会被完整保留不被覆盖，新建独立的 `good-cat-<订阅简称>` 脚本。预览后请用户回复“继续”再应用。
 - `true`：这是已有 `good-cat-<订阅简称>` 方案。走“更新当前受管脚本”，先导出当前脚本，在保留用户所有已有自定义规则的前提下，只修改用户明确要求的范围（例如升级国家分组逻辑、增补域名规则或自定义分组），预览 diff 并确认后再应用。
 
 仅名称为 `good-cat-<订阅简称>` 的当前绑定脚本可更新：后缀 1–80 个字符，以文字或数字开头，只允许文字、数字及 `._-`，支持中文。旧的裸名 `good-cat` 和其他用户脚本受保护，不读取或导出其源码，不自动改名接管。
 
 ## 1. 首次安装前预览并确认
 
-将 `.agents/skills/good-cat/assets/good-cat.js` 复制到 `<WORKSPACE>/good-cat.generated.js`（按需合并用户要求的自定义规则），执行预览：
+将来源仓库根目录的 `good-cat.js` 写入 `<WORKSPACE>/good-cat.generated.js`（按需合并用户要求的自定义规则），执行预览：
 
 ```sh
 <CLI> --workspace "<WORKSPACE>" --app "<FLCLASH_APP>" install --name "<Agent选定的good-cat-订阅简称>" --json

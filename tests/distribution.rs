@@ -12,22 +12,17 @@ fn root() -> PathBuf {
 }
 
 #[test]
-fn required_skill_resources_are_readable_and_in_sync() {
+fn required_skill_resources_are_readable_without_duplicate_script() {
     let skill = root().join("skill/good-cat");
-    for path in [
-        "SKILL.md",
-        "assets/good-cat.js",
-        "scripts/install.sh",
-        "scripts/install.ps1",
-    ] {
+    for path in ["SKILL.md", "scripts/install.sh", "scripts/install.ps1"] {
         let text = fs::read_to_string(skill.join(path)).unwrap();
         assert!(!text.is_empty());
     }
     let root_script = fs::read_to_string(root().join("good-cat.js")).unwrap();
-    let skill_script = fs::read_to_string(skill.join("assets/good-cat.js")).unwrap();
-    assert_eq!(
-        root_script, skill_script,
-        "good-cat.js and skill/good-cat/assets/good-cat.js must stay identical"
+    assert!(!root_script.is_empty());
+    assert!(
+        !skill.join("assets/good-cat.js").exists(),
+        "good-cat.js must live only at repository root to avoid duplicate copies"
     );
 }
 
@@ -56,6 +51,7 @@ fn skill_reflects_dynamic_country_grouping_without_speedtest() {
     assert!(text.contains("Proxy"));
     assert!(text.contains("url-test"));
     assert!(!text.contains("hidden: true"));
+    assert!(!text.contains("assets/good-cat.js"));
     assert!(!text.contains("speedtest"));
     assert!(!text.contains("controller enable"));
 }
