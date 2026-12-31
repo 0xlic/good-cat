@@ -1,9 +1,9 @@
 // good-cat — FlClash 覆写脚本，入口 main(config)。
 // 运行时按节点名称动态归类国家/地区（分组名为两位国家码，如 US、JP、SG）：
 // - 优先解析节点名中的国旗 Emoji，自动覆盖全球 200+ 国家/地区；无国旗时使用高频地区兜底
-// - 节点总数 >= 2 的国家自动创建独立测速分组（url-test）
-// - 节点总数 = 1 的国家及未识别地区节点归入「其他」（select）
-// - OpenAI、Google、Proxy 均为 select 分组，直接选择国家分组（或「其他」）
+// - 节点总数 >= 2 的国家自动创建可见选择分组（select，如 US）和隐藏测速子组（url-test，如 US-Auto），并将测速子组置于选择分组首项
+// - 节点总数 = 1 的国家及未识别地区节点归入 Other（select，不额外建测速子组）
+// - OpenAI、Google、Proxy 均为 select 分组，直接选择国家分组（或 Other）
 
 const MIN_COUNTRY_GROUP_NODES = 2;
 
@@ -67,7 +67,7 @@ function main(config) {
   const openAIGroupName = "🤖 OpenAI";
   const googleGroupName = "✨ Google";
   const proxyGroupName = "🌐 Proxy";
-  const otherGroupName = "其他";
+  const otherGroupName = "Other";
   const fallbackAutoGroupName = "自动测速";
 
   const rawProxies = Array.isArray(config.proxies) ? config.proxies : [];
@@ -118,17 +118,27 @@ function main(config) {
     return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
   });
 
-  const countryGroups = countryBuckets.map(function (bucket) {
-    return {
+  const countrySelectGroups = [];
+  const countryAutoGroups = [];
+  for (let i = 0; i < countryBuckets.length; i++) {
+    const bucket = countryBuckets[i];
+    const autoName = `${bucket.code}-Auto`;
+    countrySelectGroups.push({
       name: bucket.code,
+      type: "select",
+      proxies: [autoName].concat(bucket.nodes)
+    });
+    countryAutoGroups.push({
+      name: autoName,
       type: "url-test",
-      proxies: bucket.nodes,
+      proxies: bucket.nodes.slice(),
       url: "https://www.gstatic.com/generate_204",
       interval: 300,
       tolerance: 50,
-      lazy: true
-    };
-  });
+      lazy: true,
+      hidden: true
+    });
+  }
 
   const allCountryGroupNames = countryBuckets.map(function (b) {
     return b.code;
@@ -170,13 +180,13 @@ function main(config) {
     }
   }
 
-  // GLOBAL 直接选择国家测速组和「其他」，避免内核自动混入原始节点和固定策略组。
+  // GLOBAL 直接选择国家分组和 Other，避免内核自动混入原始节点和固定策略组。
   config["proxy-groups"] = [
     { name: "GLOBAL", type: "select", proxies: groupChoices.slice(), hidden: true },
     { name: openAIGroupName, type: "select", proxies: groupChoices.slice() },
     { name: googleGroupName, type: "select", proxies: groupChoices.slice() },
     { name: proxyGroupName, type: "select", proxies: groupChoices.slice() }
-  ].concat(countryGroups, extraGroups);
+  ].concat(countrySelectGroups, extraGroups, countryAutoGroups);
 
   const privateRules = [
     "GEOSITE,private,DIRECT",

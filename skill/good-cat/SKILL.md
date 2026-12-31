@@ -1,6 +1,6 @@
 ---
 name: good-cat
-description: 调用精简版 Rust CLI 安全安装与更新 FlClash 覆写脚本：按国家动态生成可见的测速分组（url-test），顶层保留 OpenAI、Google、Proxy 选择组及「其他」分组，并支持保留或合并用户的自定义分流规则。
+description: 调用精简版 Rust CLI 安全安装与更新 FlClash 覆写脚本：按国家动态生成可见选择组（select）与隐藏测速子组（url-test），顶层保留 OpenAI、Google、Proxy 选择组及 Other 分组，并支持保留或合并用户的自定义分流规则。
 compatibility: macOS arm64/amd64 或 Windows x64；用户只需提供仓库链接，由 Agent 安装并运行，无需 Python、Node.js、Rust 或独立 Mihomo 核心。
 metadata:
   repository: https://github.com/0xlic/good-cat
@@ -21,16 +21,16 @@ metadata:
 
 仓库根目录的 `good-cat.js` 在 FlClash 加载订阅时动态执行 `main(config)`：
 
-1. **按国家动态建测速分组（`url-test`）**：
+1. **按国家动态建分组（可见 `select` + 隐藏 `url-test`）**：
    - 自动过滤“剩余流量、到期时间、官网、公告”等订阅信息占位节点。
    - 优先解析节点名中的国旗 Emoji，自动覆盖全球 200+ 国家/地区；无国旗节点使用常见地区兜底。
-   - 节点总数 **≥ 2 个** 的国家/地区，自动创建以两位国家码命名的测速分组（如 `JP`、`US`、`SG`、`TW`、`HK`、`FI`），按节点数降序排列，由 FlClash 自动测速择优并在规则模式下保持可见。
-   - 节点总数 **= 1 个** 的国家/地区及未识别地区的有效节点，统一归入 **`其他`**（`select` 分组，方便手动挑选具体节点）；无此类节点时不创建。
+   - 节点总数 **≥ 2 个** 的国家/地区，按节点数降序自动创建可见的 `select` 分组（以两位国家码命名，如 `JP`、`US`、`SG`、`TW`、`HK`、`FI`）与隐藏的 `url-test` 测速子组（如 `JP-Auto`、`US-Auto`，`hidden: true`），测速子组作为对应国家 `select` 分组的首项选项，默认自动测速择优，手动选择具体节点后不会再因测速跳转。
+   - 节点总数 **= 1 个** 的国家/地区及未识别地区的有效节点，统一归入 **`Other`**（单独的 `select` 分组，不额外创建测速子组，方便手动挑选具体节点）；无此类节点时不创建。
 2. **规则模式的三个顶层选择分组（`select`）**：
-   - `🤖 OpenAI`：可选全部国家测速分组及 `其他`。
-   - `✨ Google`：覆盖 Gemini、Antigravity 和 Google Play 等 Google 服务，可选全部国家测速分组及 `其他`。
-   - `🌐 Proxy`：兜底分组，可选全部国家测速分组及 `其他`，防止规则覆盖不全。
-   - 全局模式下，`GLOBAL` 直接列出所有国家/地区测速组，末尾列出 `其他`（如有）。原始节点和三个固定策略组不在候选列表中。
+   - `🤖 OpenAI`：可选全部国家分组及 `Other`。
+   - `✨ Google`：覆盖 Gemini、Antigravity 和 Google Play 等 Google 服务，可选全部国家分组及 `Other`。
+   - `🌐 Proxy`：兜底分组，可选全部国家分组及 `Other`，防止规则覆盖不全。
+   - 全局模式下，`GLOBAL` 直接列出所有国家/地区分组，末尾列出 `Other`（如有）。原始节点和三个固定策略组不在候选列表中。
 3. **直连与兜底规则**：
    - 私有地址（`GEOSITE,private` / `GEOIP,private`）、GitHub（`GEOSITE,github` → `🌐 Proxy`，优先于微软直连）、微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）和中国大陆（`GEOSITE,cn` / `GEOIP,CN`）直连。
    - 其余流量统一 `MATCH,🌐 Proxy`。
@@ -104,7 +104,7 @@ powershell.exe -NoProfile -File ".agents\skills\good-cat\scripts\install.ps1" -R
 
 向用户说明：
 - 新建脚本名称、目标订阅、FlClash 路径；
-- 分组结构：按国家动态生成可见的 `url-test` 测速组（≥2 节点，两位国家码）、单节点进 `其他`（`select`），顶层 `🤖 OpenAI`、`✨ Google`、`🌐 Proxy` 为 `select` 选国家分组；以及已合并的自定义规则（如有）；
+- 分组结构：按国家动态生成可见的 `select` 分组（≥2 节点，两位国家码）并内嵌隐藏的 `url-test` 测速子组（`<国家码>-Auto`，`hidden: true`）、单节点及未识别节点进 `Other`（`select`），顶层 `🤖 OpenAI`、`✨ Google`、`🌐 Proxy` 为 `select` 选国家分组；以及已合并的自定义规则（如有）；
 - 应用时会短暂退出并重启 FlClash，可能造成数秒断网。
 
 请用户回复“继续”后应用：

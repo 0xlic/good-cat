@@ -50,7 +50,8 @@ fn skill_reflects_dynamic_country_grouping_without_speedtest() {
     assert!(text.contains("✨ Google"));
     assert!(text.contains("Proxy"));
     assert!(text.contains("url-test"));
-    assert!(!text.contains("hidden: true"));
+    assert!(text.contains("hidden: true"));
+    assert!(text.contains("Other"));
     assert!(!text.contains("assets/good-cat.js"));
     assert!(!text.contains("speedtest"));
     assert!(!text.contains("controller enable"));

@@ -11,7 +11,7 @@ function run(config) {
   return vm.runInContext("main(config)", context);
 }
 
-// 1. 标准订阅：国旗自动解析（含冷门国 FI）+ 无国旗文本兜底，>=2 建 url-test，单节点与未知进「其他」，三组均可选全部国家。
+// 1. 标准订阅：国旗自动解析（含冷门国 FI）+ 无国旗文本兜底，>=2 建可见 select + 隐藏 url-test，单节点与未知进 Other，三组均可选全部国家。
 {
   const config = {
     proxies: [
@@ -41,50 +41,89 @@ function run(config) {
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   assert.deepEqual(
     groups.map((g) => g.name),
-    ["GLOBAL", "🤖 OpenAI", "✨ Google", "🌐 Proxy", "HK", "FI", "JP", "US", "其他"]
+    [
+      "GLOBAL",
+      "🤖 OpenAI",
+      "✨ Google",
+      "🌐 Proxy",
+      "HK",
+      "FI",
+      "JP",
+      "US",
+      "Other",
+      "HK-Auto",
+      "FI-Auto",
+      "JP-Auto",
+      "US-Auto"
+    ]
   );
 
   const byName = Object.fromEntries(groups.map((g) => [g.name, g]));
   assert.deepEqual(byName.GLOBAL, {
     name: "GLOBAL",
     type: "select",
-    proxies: ["HK", "FI", "JP", "US", "其他"],
+    proxies: ["HK", "FI", "JP", "US", "Other"],
     hidden: true
   });
   assert.deepEqual(byName["🤖 OpenAI"], {
     name: "🤖 OpenAI",
     type: "select",
-    proxies: ["HK", "FI", "JP", "US", "其他"]
+    proxies: ["HK", "FI", "JP", "US", "Other"]
   });
   assert.deepEqual(byName["✨ Google"], {
     name: "✨ Google",
     type: "select",
-    proxies: ["HK", "FI", "JP", "US", "其他"]
+    proxies: ["HK", "FI", "JP", "US", "Other"]
   });
   assert.deepEqual(byName["🌐 Proxy"], {
     name: "🌐 Proxy",
     type: "select",
-    proxies: ["HK", "FI", "JP", "US", "其他"]
+    proxies: ["HK", "FI", "JP", "US", "Other"]
   });
   assert.deepEqual(byName["HK"], {
     name: "HK",
+    type: "select",
+    proxies: ["HK-Auto", "香港 01", "香港 02", "香港 03"]
+  });
+  assert.deepEqual(byName["HK-Auto"], {
+    name: "HK-Auto",
     type: "url-test",
     proxies: ["香港 01", "香港 02", "香港 03"],
     url: "https://www.gstatic.com/generate_204",
     interval: 300,
     tolerance: 50,
-    lazy: true
+    lazy: true,
+    hidden: true
   });
   assert.equal(byName["HK"].hidden, undefined);
   assert.equal(byName["FI"].hidden, undefined);
   assert.equal(byName["JP"].hidden, undefined);
   assert.equal(byName["US"].hidden, undefined);
-  assert.equal(byName["其他"].hidden, undefined);
-  assert.deepEqual(byName["FI"].proxies, ["🇫🇮 芬兰 01", "🇫🇮 芬兰 02"]);
-  assert.deepEqual(byName["JP"].proxies, ["日本 东京 01", "日本 大阪 02"]);
-  assert.deepEqual(byName["US"].proxies, ["🇺🇸 洛杉矶 01", "美国 圣何塞 02"]);
-  assert.deepEqual(byName["其他"], {
-    name: "其他",
+  assert.equal(byName["Other"].hidden, undefined);
+  assert.equal(byName["FI-Auto"].hidden, true);
+  assert.equal(byName["JP-Auto"].hidden, true);
+  assert.equal(byName["US-Auto"].hidden, true);
+  assert.equal(byName["Other-Auto"], undefined);
+  assert.deepEqual(byName["FI"], {
+    name: "FI",
+    type: "select",
+    proxies: ["FI-Auto", "🇫🇮 芬兰 01", "🇫🇮 芬兰 02"]
+  });
+  assert.deepEqual(byName["FI-Auto"].proxies, ["🇫🇮 芬兰 01", "🇫🇮 芬兰 02"]);
+  assert.deepEqual(byName["JP"], {
+    name: "JP",
+    type: "select",
+    proxies: ["JP-Auto", "日本 东京 01", "日本 大阪 02"]
+  });
+  assert.deepEqual(byName["JP-Auto"].proxies, ["日本 东京 01", "日本 大阪 02"]);
+  assert.deepEqual(byName["US"], {
+    name: "US",
+    type: "select",
+    proxies: ["US-Auto", "🇺🇸 洛杉矶 01", "美国 圣何塞 02"]
+  });
+  assert.deepEqual(byName["US-Auto"].proxies, ["🇺🇸 洛杉矶 01", "美国 圣何塞 02"]);
+  assert.deepEqual(byName["Other"], {
+    name: "Other",
     type: "select",
     proxies: ["神秘线路 01", "🇸🇬 新加坡 01"]
   });
@@ -114,7 +153,7 @@ function run(config) {
   assert.equal(result.mode, "rule");
 }
 
-// 2. 没有单节点或未知节点时，不创建「其他」分组。
+// 2. 没有单节点或未知节点时，不创建 Other 分组。
 {
   const result = run({
     proxies: [
@@ -127,7 +166,7 @@ function run(config) {
   const groups = JSON.parse(JSON.stringify(result["proxy-groups"]));
   assert.deepEqual(
     groups.map((g) => g.name),
-    ["GLOBAL", "🤖 OpenAI", "✨ Google", "🌐 Proxy", "JP", "US"]
+    ["GLOBAL", "🤖 OpenAI", "✨ Google", "🌐 Proxy", "JP", "US", "JP-Auto", "US-Auto"]
   );
   assert.deepEqual(groups[0].proxies, ["JP", "US"]);
 }
