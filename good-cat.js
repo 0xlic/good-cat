@@ -1,13 +1,40 @@
 // good-cat — FlClash 覆写脚本，入口 main(config)。
-// 运行时按节点名称动态归类国家/地区（分组名为两位国家码，如 US、JP、SG）：
-// - 优先解析节点名中的国旗 Emoji，自动覆盖全球 200+ 国家/地区；无国旗时使用高频地区兜底
-// - 节点总数 >= 2 的国家自动创建可见选择分组（select，如 US）和隐藏测速子组（url-test，如 US-Auto），并将测速子组置于选择分组首项
-// - 节点总数 = 1 的国家及未识别地区节点归入 Other（select，不额外建测速子组）
-// - OpenAI、Google、Proxy 均为 select 分组，直接选择国家分组（或 Other）
+// 按节点名动态归类国家/地区：>=2 节点建可见 select + 隐藏 url-test，其余进 Other；
+// 同时为每个国家分组及 Other 绑定固定 mixed 端口（两位国家码 26 进制映射 28000..28675，Other 固定 28999）。
+
+// ==================== 可维护配置常量 ====================
 
 const MIN_COUNTRY_GROUP_NODES = 2;
 
-// 订阅信息占位节点过滤（剩余流量、到期时间、官网公告等），避免混入国家分组。
+const GROUPS = {
+  openai: "🤖 OpenAI",
+  google: "✨ Google",
+  proxy: "🌐 Proxy",
+  other: "Other",
+  fallbackAuto: "自动测速",
+  autoSuffix: "-Auto"
+};
+
+const URL_TEST = {
+  url: "https://www.gstatic.com/generate_204",
+  interval: 300,
+  tolerance: 50,
+  lazy: true
+};
+
+const LISTENER = {
+  type: "mixed",
+  listen: "127.0.0.1",
+  udp: true,
+  portBase: 28000,
+  otherPort: 28999,
+  nameSuffix: "-in"
+};
+
+// 移除 FlClash 0.96+ 已忽略并触发警告的 TUN 地址字段，使用内核默认值。
+const DEPRECATED_TUN_KEYS = ["inet4-address", "inet6-address"];
+
+// 订阅信息占位节点过滤关键字，避免混入国家分组。
 const INFO_NODE_PATTERN = new RegExp(
   "剩余流量|剩餘流量|已用流量|流量重置|距离下次重置|距離下次重置|到期时间|到期時間|过期时间|過期時間|套餐|有效日期|官网|官網|网址|網址|最新地址|客服|公告|群组|群組|通知|订阅|訂閱|邀请|邀請|返利|重置剩余|重置剩餘|\\b(?:Traffic|Expire|Expired|Remaining)\\b",
   "i"
@@ -28,204 +55,112 @@ const FALLBACK_PATTERNS = [
   ["AU", /澳大利亚|澳大利亞|澳洲|悉尼|雪梨|\b(?:AU|AUS|Australia|Sydney)\b/i]
 ];
 
-function extractFlagCode(text) {
+// 分流规则（GitHub 同时属于 microsoft 分类，必须先于微软直连匹配代理）。
+const RULES = [
+  "GEOSITE,private,DIRECT",
+  "GEOIP,private,DIRECT,no-resolve",
+  `GEOSITE,google,${GROUPS.google}`,
+  `GEOSITE,openai,${GROUPS.openai}`,
+  `GEOSITE,github,${GROUPS.proxy}`,
+  "GEOSITE,microsoft,DIRECT",
+  "GEOSITE,apple,DIRECT",
+  "GEOSITE,cn,DIRECT",
+  "GEOIP,CN,DIRECT,no-resolve",
+  `MATCH,${GROUPS.proxy}`
+];
+
+// ==================== 核心覆写逻辑 ====================
+
+// 判断是否为非空普通对象（排除 null 和数组）。
+const isPlainObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+// 提取节点所属两位国家码：优先解析国旗 Emoji，无国旗时按兜底正则匹配。
+const matchCountryCode = (name) => {
   let first = -1;
-  for (let i = 0; i < text.length; ) {
-    const cp = text.codePointAt(i);
-    i += cp > 0xffff ? 2 : 1;
+  for (const ch of name) {
+    const cp = ch.codePointAt(0);
     if (cp >= 0x1f1e6 && cp <= 0x1f1ff) {
-      if (first === -1) {
-        first = cp - 0x1f1e6;
-      } else {
-        return String.fromCharCode(65 + first, 65 + (cp - 0x1f1e6));
-      }
-    } else {
-      first = -1;
-    }
+      if (first < 0) first = cp - 0x1f1e6;
+      else return String.fromCharCode(65 + first, 65 + cp - 0x1f1e6);
+    } else first = -1;
   }
-  return null;
-}
+  const hit = FALLBACK_PATTERNS.find(([, re]) => re.test(name));
+  return hit ? hit[0] : null;
+};
 
-function matchCountryCode(nodeName) {
-  const fromFlag = extractFlagCode(nodeName);
-  if (fromFlag) {
-    return fromFlag;
-  }
-  for (let i = 0; i < FALLBACK_PATTERNS.length; i++) {
-    if (FALLBACK_PATTERNS[i][1].test(nodeName)) {
-      return FALLBACK_PATTERNS[i][0];
-    }
-  }
-  return null;
-}
+// 将两位大写国家码按 26 进制映射为固定监听端口（28000..28675）。
+const countryCodeToPort = (code) =>
+  typeof code === "string" && /^[A-Z]{2}$/.test(code)
+    ? LISTENER.portBase + (code.charCodeAt(0) - 65) * 26 + (code.charCodeAt(1) - 65)
+    : null;
 
+// FlClash 覆写入口：动态分组、绑定独立端口监听、重写分流规则并清理废弃字段。
 function main(config) {
-  if (!config || typeof config !== "object" || Array.isArray(config)) {
-    throw new Error("good-cat: 配置必须是对象");
-  }
+  if (!isPlainObject(config)) throw new Error("good-cat: 配置必须是对象");
 
-  const openAIGroupName = "🤖 OpenAI";
-  const googleGroupName = "✨ Google";
-  const proxyGroupName = "🌐 Proxy";
-  const otherGroupName = "Other";
-  const fallbackAutoGroupName = "自动测速";
-
-  const rawProxies = Array.isArray(config.proxies) ? config.proxies : [];
+  // 1. 过滤信息节点并按国家码分桶，未识别节点归入 Other。
   const buckets = Object.create(null);
+  const seen = Object.create(null);
   const otherNodes = [];
-  const seenNames = Object.create(null);
-
-  for (let i = 0; i < rawProxies.length; i++) {
-    const proxy = rawProxies[i];
-    if (!proxy || typeof proxy !== "object" || typeof proxy.name !== "string") {
-      continue;
-    }
-    const name = proxy.name.trim();
-    if (!name || seenNames[name] || INFO_NODE_PATTERN.test(name)) {
-      continue;
-    }
-    seenNames[name] = true;
-
+  for (const p of Array.isArray(config.proxies) ? config.proxies : []) {
+    const name = p && typeof p.name === "string" ? p.name.trim() : "";
+    if (!name || seen[name] || INFO_NODE_PATTERN.test(name)) continue;
+    seen[name] = true;
     const code = matchCountryCode(name);
-    if (!code) {
-      otherNodes.push(name);
-      continue;
-    }
-    if (!buckets[code]) {
-      buckets[code] = { code: code, nodes: [] };
-    }
-    buckets[code].nodes.push(name);
+    if (!code) otherNodes.push(name);
+    else (buckets[code] || (buckets[code] = { code, nodes: [] })).nodes.push(name);
   }
 
+  // 2. 节点数达标的国家按数量降序独立成组，不足阈值的并入 Other。
   const countryBuckets = [];
-  const codes = Object.keys(buckets);
-  for (let i = 0; i < codes.length; i++) {
-    const bucket = buckets[codes[i]];
-    if (bucket.nodes.length >= MIN_COUNTRY_GROUP_NODES) {
-      countryBuckets.push(bucket);
-    } else {
-      for (let j = 0; j < bucket.nodes.length; j++) {
-        otherNodes.push(bucket.nodes[j]);
-      }
-    }
+  for (const b of Object.values(buckets)) {
+    if (b.nodes.length >= MIN_COUNTRY_GROUP_NODES) countryBuckets.push(b);
+    else otherNodes.push(...b.nodes);
   }
+  countryBuckets.sort((a, b) => b.nodes.length - a.nodes.length || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
 
-  // 节点数量多的国家排在前面，数量相同按国家码字母顺序排列。
-  countryBuckets.sort(function (a, b) {
-    if (b.nodes.length !== a.nodes.length) {
-      return b.nodes.length - a.nodes.length;
-    }
-    return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
-  });
+  // 3. 为每个国家生成可见 select 分组与隐藏 url-test 测速子组（置于 select 首项）。
+  const countrySelects = countryBuckets.map(({ code, nodes }) => ({
+    name: code, type: "select", proxies: [`${code}${GROUPS.autoSuffix}`, ...nodes]
+  }));
+  const countryAutos = countryBuckets.map(({ code, nodes }) => ({
+    name: `${code}${GROUPS.autoSuffix}`, type: "url-test", proxies: [...nodes], ...URL_TEST, hidden: true
+  }));
 
-  const countrySelectGroups = [];
-  const countryAutoGroups = [];
-  for (let i = 0; i < countryBuckets.length; i++) {
-    const bucket = countryBuckets[i];
-    const autoName = `${bucket.code}-Auto`;
-    countrySelectGroups.push({
-      name: bucket.code,
-      type: "select",
-      proxies: [autoName].concat(bucket.nodes)
-    });
-    countryAutoGroups.push({
-      name: autoName,
-      type: "url-test",
-      proxies: bucket.nodes.slice(),
-      url: "https://www.gstatic.com/generate_204",
-      interval: 300,
-      tolerance: 50,
-      lazy: true,
-      hidden: true
-    });
+  // 4. 组装 Other、仅含 proxy-providers 时的兜底测速组，以及顶层策略组。
+  const extraGroups = otherNodes.length ? [{ name: GROUPS.other, type: "select", proxies: otherNodes }] : [];
+  const choices = countryBuckets.map((b) => b.code).concat(otherNodes.length ? [GROUPS.other] : []);
+  if (!choices.length) {
+    if (isPlainObject(config["proxy-providers"]) && Object.keys(config["proxy-providers"]).length) {
+      extraGroups.push({ name: GROUPS.fallbackAuto, type: "url-test", "include-all": true, ...URL_TEST });
+      choices.push(GROUPS.fallbackAuto);
+    } else choices.push("DIRECT");
   }
-
-  const allCountryGroupNames = countryBuckets.map(function (b) {
-    return b.code;
-  });
-
-  const extraGroups = [];
-  const hasOther = otherNodes.length > 0;
-  if (hasOther) {
-    extraGroups.push({
-      name: otherGroupName,
-      type: "select",
-      proxies: otherNodes
-    });
-  }
-
-  const groupChoices = allCountryGroupNames.concat(hasOther ? [otherGroupName] : []);
-
-  // 如果订阅使用 proxy-providers 导致 config.proxies 为空，提供一个自动测速兜底分组。
-  const hasProviders =
-    config["proxy-providers"] &&
-    typeof config["proxy-providers"] === "object" &&
-    !Array.isArray(config["proxy-providers"]) &&
-    Object.keys(config["proxy-providers"]).length > 0;
-
-  if (groupChoices.length === 0) {
-    if (hasProviders) {
-      extraGroups.push({
-        name: fallbackAutoGroupName,
-        type: "url-test",
-        "include-all": true,
-        url: "https://www.gstatic.com/generate_204",
-        interval: 300,
-        tolerance: 50,
-        lazy: true
-      });
-      groupChoices.push(fallbackAutoGroupName);
-    } else {
-      groupChoices.push("DIRECT");
-    }
-  }
-
-  // GLOBAL 直接选择国家分组和 Other，避免内核自动混入原始节点和固定策略组。
   config["proxy-groups"] = [
-    { name: "GLOBAL", type: "select", proxies: groupChoices.slice(), hidden: true },
-    { name: openAIGroupName, type: "select", proxies: groupChoices.slice() },
-    { name: googleGroupName, type: "select", proxies: groupChoices.slice() },
-    { name: proxyGroupName, type: "select", proxies: groupChoices.slice() }
-  ].concat(countrySelectGroups, extraGroups, countryAutoGroups);
-
-  const privateRules = [
-    "GEOSITE,private,DIRECT",
-    "GEOIP,private,DIRECT,no-resolve"
-  ];
-  const openAIRules = [
-    `GEOSITE,openai,${openAIGroupName}`
-  ];
-  const googleRules = [
-    `GEOSITE,google,${googleGroupName}`
-  ];
-  // GitHub 同时属于 microsoft 分类，必须先匹配代理，避免被微软直连规则截走。
-  const githubRules = [
-    `GEOSITE,github,${proxyGroupName}`
-  ];
-  const directRules = [
-    "GEOSITE,microsoft,DIRECT",
-    "GEOSITE,apple,DIRECT"
-  ];
-  const chinaRules = [
-    "GEOSITE,cn,DIRECT",
-    "GEOIP,CN,DIRECT,no-resolve"
+    { name: "GLOBAL", type: "select", proxies: [...choices], hidden: true },
+    ...[GROUPS.openai, GROUPS.google, GROUPS.proxy].map((name) => ({ name, type: "select", proxies: [...choices] })),
+    ...countrySelects, ...extraGroups, ...countryAutos
   ];
 
-  config.rules = [].concat(
-    privateRules,
-    googleRules,
-    openAIRules,
-    githubRules,
-    directRules,
-    chinaRules,
-    [`MATCH,${proxyGroupName}`]
-  );
+  // 5. 为每个国家分组与 Other 生成固定端口 mixed 监听，直连对应策略组。
+  const makeListener = (proxy, port) => ({
+    name: `${proxy}${LISTENER.nameSuffix}`, type: LISTENER.type, port, listen: LISTENER.listen, proxy, udp: LISTENER.udp
+  });
+  const listeners = countryBuckets.reduce((acc, { code }) => {
+    const port = countryCodeToPort(code);
+    if (port !== null) acc.push(makeListener(code, port));
+    return acc;
+  }, []);
+  if (otherNodes.length) listeners.push(makeListener(GROUPS.other, LISTENER.otherPort));
+  if (listeners.length) config.listeners = listeners;
+  else delete config.listeners;
+
+  // 6. 覆写分流规则并清理旧规则源与废弃 TUN 字段。
+  config.rules = [...RULES];
   delete config["rule-providers"];
   delete config["sub-rules"];
-  // 移除 FlClash 0.96+ 已忽略并触发警告的 TUN 地址字段，使用内核默认值。
-  if (config.tun && typeof config.tun === "object" && !Array.isArray(config.tun)) {
-    delete config.tun["inet4-address"];
-    delete config.tun["inet6-address"];
+  if (isPlainObject(config.tun)) {
+    for (const key of DEPRECATED_TUN_KEYS) delete config.tun[key];
   }
   config.mode = "rule";
   return config;

@@ -31,7 +31,10 @@ metadata:
    - `✨ Google`：覆盖 Gemini、Antigravity 和 Google Play 等 Google 服务，可选全部国家分组及 `Other`。
    - `🌐 Proxy`：兜底分组，可选全部国家分组及 `Other`，防止规则覆盖不全。
    - 全局模式下，`GLOBAL` 直接列出所有国家/地区分组，末尾列出 `Other`（如有）。原始节点和三个固定策略组不在候选列表中。
-3. **直连与兜底规则**：
+3. **独立端口监听（`listeners`）**：
+   - 自动为每个生成的国家 `select` 分组和 `Other` 创建 `mixed`（HTTP/SOCKS5 + UDP）本地监听（`127.0.0.1`），直接绑定对应策略组（`proxy`）。
+   - 端口采用两位字母 26 进制固定公式 `28000 + (首字母序号 × 26 + 次字母序号)`（范围 `28000–28675`，如 `HK` → `28192`、`JP` → `28249`、`US` → `28538`），`Other` 固定为 `28999`，切换订阅不变。
+4. **直连与兜底规则**：
    - 私有地址（`GEOSITE,private` / `GEOIP,private`）、GitHub（`GEOSITE,github` → `🌐 Proxy`，优先于微软直连）、微软（`GEOSITE,microsoft`）、苹果（`GEOSITE,apple`）和中国大陆（`GEOSITE,cn` / `GEOIP,CN`）直连。
    - 其余流量统一 `MATCH,🌐 Proxy`。
 

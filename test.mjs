@@ -129,6 +129,15 @@ function run(config) {
     proxies: ["神秘线路 01", "🇸🇬 新加坡 01"]
   });
 
+  const listeners = JSON.parse(JSON.stringify(result.listeners));
+  assert.deepEqual(listeners, [
+    { name: "HK-in", type: "mixed", port: 28192, listen: "127.0.0.1", proxy: "HK", udp: true },
+    { name: "FI-in", type: "mixed", port: 28138, listen: "127.0.0.1", proxy: "FI", udp: true },
+    { name: "JP-in", type: "mixed", port: 28249, listen: "127.0.0.1", proxy: "JP", udp: true },
+    { name: "US-in", type: "mixed", port: 28538, listen: "127.0.0.1", proxy: "US", udp: true },
+    { name: "Other-in", type: "mixed", port: 28999, listen: "127.0.0.1", proxy: "Other", udp: true }
+  ]);
+
   const rules = Array.from(result.rules);
   assert.ok(rules.includes("GEOSITE,private,DIRECT"));
   assert.ok(rules.includes("GEOIP,private,DIRECT,no-resolve"));
@@ -170,6 +179,10 @@ function run(config) {
     ["GLOBAL", "🤖 OpenAI", "✨ Google", "🌐 Proxy", "JP", "US", "JP-Auto", "US-Auto"]
   );
   assert.deepEqual(groups[0].proxies, ["JP", "US"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.listeners)), [
+    { name: "JP-in", type: "mixed", port: 28249, listen: "127.0.0.1", proxy: "JP", udp: true },
+    { name: "US-in", type: "mixed", port: 28538, listen: "127.0.0.1", proxy: "US", udp: true }
+  ]);
 }
 
 // 3. 仅有港澳节点时，AI 分组回退为全部国家分组，不产生空 proxies。
@@ -196,9 +209,27 @@ function run(config) {
   assert.equal(byName["自动测速"].type, "url-test");
   assert.equal(byName["自动测速"]["include-all"], true);
   assert.equal(byName["自动测速"].hidden, undefined);
+  assert.equal(result.listeners, undefined);
 }
 
-// 5. 移除 FlClash 0.96+ 会触发兼容性警告的 tun.inet4-address / tun.inet6-address，保留其他 tun 配置。
+// 5. 两位字母 26 进制映射覆盖所有双字母地区旗帜（包括 AU=28020 及非 ISO 地区旗帜 EU=28124）。
+{
+  const result = run({
+    proxies: [
+      { name: "🇦🇺 悉尼 01" },
+      { name: "🇦🇺 墨尔本 02" },
+      { name: "🇪🇺 欧洲 01" },
+      { name: "🇪🇺 欧洲 02" }
+    ]
+  });
+  const listeners = JSON.parse(JSON.stringify(result.listeners));
+  assert.deepEqual(listeners, [
+    { name: "AU-in", type: "mixed", port: 28020, listen: "127.0.0.1", proxy: "AU", udp: true },
+    { name: "EU-in", type: "mixed", port: 28124, listen: "127.0.0.1", proxy: "EU", udp: true }
+  ]);
+}
+
+// 6. 移除 FlClash 0.96+ 会触发兼容性警告的 tun.inet4-address / tun.inet6-address，保留其他 tun 配置。
 {
   const result = run({
     proxies: [{ name: "🇯🇵 1" }, { name: "🇯🇵 2" }],
@@ -215,7 +246,7 @@ function run(config) {
   });
 }
 
-// 6. 非法配置抛出错误。
+// 7. 非法配置抛出错误。
 assert.throws(() => run(null), /good-cat:/);
 assert.throws(() => run([]), /good-cat:/);
 
