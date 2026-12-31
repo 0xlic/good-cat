@@ -17,6 +17,7 @@ function run(config) {
     proxies: [
       { name: "剩余流量：120 GB" },
       { name: "套餐到期：2026-12-31" },
+      { name: "当前套餐：标准版" },
       { name: "官网：https://example.invalid" },
       { name: "香港 01" },
       { name: "香港 02" },
